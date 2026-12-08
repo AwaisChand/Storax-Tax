@@ -520,30 +520,52 @@ Future<void> saveAppleSubscriptionFlow({
       if (didFinish) return;
       if (purchase.productID != productId) return;
 
+      final receipt = purchase.verificationData.serverVerificationData;
+      final localReceipt = purchase.verificationData.localVerificationData;
+      final receiptToSend =
+          (receipt.isNotEmpty) ? receipt : localReceipt;
+
+      debugPrint(
+        "🧾 IAP receipt source=${purchase.verificationData.source} "
+        "len=${receiptToSend.length} prefix=${receiptToSend.substring(0, receiptToSend.length > 20 ? 20 : receiptToSend.length)}",
+      );
+
       final verifyPayload = {
         "user_id": userId,
         "plan_id": planId,
         "product_id": productId,
         "transaction_id": purchase.purchaseID ?? "",
-        "receipt_data": purchase.verificationData.serverVerificationData,
+        "receipt": receiptToSend,
+        "receipt_data": receiptToSend,
+        "platform": "ios",
+        "source": purchase.verificationData.source,
         if (couponId != null) "coupon_id": couponId,
       };
 
-      final verifyResponse = await provider.appleVerifyPurchaseApi(
-        verifyPayload,
+      debugPrint(
+        "📤 IAP VERIFY PAYLOAD keys=${verifyPayload.keys.toList()} "
+        "user_id=$userId plan_id=$planId product_id=$productId "
+        "transaction_id=${purchase.purchaseID}",
       );
 
+      Map<String, dynamic>? verifyResponse;
+      try {
+        verifyResponse = await provider.appleVerifyPurchaseApi(verifyPayload);
+      } catch (e) {
+        debugPrint("❌ IAP verify call error: $e");
+      }
+
+      if (purchase.pendingCompletePurchase) {
+        await iap.completePurchase(purchase);
+      }
+
       if (!isVerifySuccess(verifyResponse)) {
-        Utils.toastMessage("Verification failed");
+        debugPrint("❌ IAP verify not accepted: $verifyResponse");
         return;
       }
 
       didFinish = true;
       Utils.toastMessage("Subscription Activated");
-
-      if (purchase.pendingCompletePurchase) {
-        await iap.completePurchase(purchase);
-      }
 
       await subscription.cancel();
       if (context.mounted) {

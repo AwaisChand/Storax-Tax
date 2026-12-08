@@ -405,12 +405,25 @@ class PricingPlansViewModel extends ChangeNotifier {
         data,
       );
 
-      if (response["status"].toString() == "1") {
-        return response; // ✅ RETURN FULL RESPONSE
-      } else {
-        Utils.toastMessage(response["message"]);
-        return null;
+      debugPrint("📥 IAP VERIFY RESPONSE: $response");
+
+      final status = response["status"];
+      final ok =
+          status == true ||
+          status == 1 ||
+          status.toString() == "1" ||
+          response["success"] == true ||
+          response["success"]?.toString() == "1";
+      if (ok) {
+        return response;
       }
+      final message =
+          (response["message"] ??
+                  response["success"] ??
+                  "Apple verification failed")
+              .toString();
+      Utils.toastMessage(message);
+      return response;
     } catch (e, st) {
       Utils.toastMessage("Error: ${e.toString()}");
       debugPrint("sub cre error: $st");
