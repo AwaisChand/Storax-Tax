@@ -137,4 +137,17 @@ class Plan {
     data['yearly_apple_product_id'] = yearlyAppleProductId;
     return data;
   }
+
+  String? stripePriceIdFor({
+    required bool isYearly,
+    required String country,
+  }) {
+    final isCa = country.toLowerCase() == 'ca';
+    if (isYearly) {
+      if (isCa) return yearlyCadPriceId ?? yearlyUsdPriceId;
+      return yearlyUsdPriceId ?? yearlyCadPriceId;
+    }
+    if (isCa) return monthlyCadPriceId ?? monthlyUsdPriceId;
+    return monthlyUsdPriceId ?? monthlyCadPriceId;
+  }
 }

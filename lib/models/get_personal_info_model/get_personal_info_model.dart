@@ -225,7 +225,7 @@ class Dependents {
   Map<String, dynamic> toJson() {
     return {
       'name': name,
-      'disability': disability ?? 0,
+      'disability': '${disability ?? 0}',
       'dob': dob,
       'citizenship': citizenship,
       'months': months ?? 0,

@@ -65,7 +65,9 @@ class _DependentRowState extends State<DependentRow> {
       final d = widget.initialDependent!;
 
       nameController.text = d.name ?? "";
-      disability = d.disability.toString();
+      final yes = AppLocalizations.of(context)!.translate("yesText") ?? "Yes";
+      final no = AppLocalizations.of(context)!.translate("noText") ?? "No";
+      disability = d.disability == 1 ? yes : no;
       countryController.text = d.citizenship ?? "";
       mLived = int.tryParse(d.months.toString()) ?? 0;
 
@@ -107,10 +109,15 @@ class _DependentRowState extends State<DependentRow> {
   }
 
   void _updateParent() {
+    final yes = AppLocalizations.of(context)!.translate("yesText") ?? "Yes";
+    final isDisabled =
+        disability == yes ||
+        disability.toLowerCase() == "yes" ||
+        disability == "1";
     widget.onChanged(
       personal.Dependents(
         name: nameController.text,
-        disability: int.tryParse(disability),
+        disability: isDisabled ? 1 : 0,
         dob: dob?.toIso8601String() ?? "",
         citizenship: countryController.text,
         months: mLived,

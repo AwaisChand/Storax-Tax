@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:storatax/models/add_sub_status_model/add_sub_status_model.dart';
 import 'package:storatax/models/get_more_plans/get_more_plans.dart';
 import 'package:storatax/models/my_plans_model/my_plans_model.dart';
@@ -11,6 +12,7 @@ import 'package:storatax/repository/pricing_plans_repository/pricing_plans_repos
 import 'package:storatax/models/client_plan_model/client_plan_model.dart'
     as client;
 
+import '../../screens/auth_screens/login_screen/login_screen.dart';
 import '../../screens/bottom_nav_bar/bottom_nav_bar.dart';
 import '../../utils/utils.dart';
 
@@ -58,6 +60,15 @@ class PricingPlansViewModel extends ChangeNotifier {
     if (isYearly == value) return;
     isYearly = value;
     notifyListeners();
+  }
+
+  /// Activated only when this plan is subscribed for the selected billing cycle.
+  bool isPlanActivated(int? planId) {
+    if (planId == null) return false;
+    return _myPlans.any((plan) {
+      if (plan.id != planId) return false;
+      return plan.isYearly == isYearly;
+    });
   }
 
   AppleSubscriptionStatusModel? _appleSubscriptionStatusModel;
@@ -144,9 +155,7 @@ class PricingPlansViewModel extends ChangeNotifier {
 
       if (response["status"].toString() == "1") {
         Utils.toastMessage(response["success"]);
-        // context.pushNamed('login');
-        context.goNamed("bottomNavBar");
-        BottomNavBar.of(context)?.switchTab(0);
+        await navigateAfterPlanPayment(context);
       } else {
         Utils.toastMessage(response["success"]);
       }
@@ -161,6 +170,33 @@ class PricingPlansViewModel extends ChangeNotifier {
     }
   }
 
+  Future<void> navigateAfterPlanPayment(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!context.mounted) return;
+    final alreadyLoggedIn = prefs.getBool("isLoggedIn") ?? false;
+    if (alreadyLoggedIn) {
+      try {
+        await myPlansApi(context);
+      } catch (e) {
+        debugPrint("myPlans after payment: $e");
+      }
+      if (!context.mounted) return;
+      final navigator = Navigator.of(context, rootNavigator: true);
+      context.goNamed("bottomNavBar");
+      navigator.popUntil((route) => route.isFirst);
+      BottomNavBar.of(context)?.switchTab(0);
+      return;
+    }
+    await prefs.setBool("isLoggedIn", false);
+    await prefs.remove("user");
+    await prefs.remove("token");
+    if (!context.mounted) return;
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
+  }
+
   Future<void> getMorePlansApi(BuildContext context) async {
     loading = true;
     try {
@@ -169,6 +205,15 @@ class PricingPlansViewModel extends ChangeNotifier {
       if (response.status == 1) {
         _morePlans = response.data!.plans!;
         Utils.toastMessage(response.message!);
+        try {
+          final myPlansResponse =
+              await pricingPlansRepository.myPlansRepo(context);
+          if (myPlansResponse.status == 1 && myPlansResponse.plans != null) {
+            _myPlans = myPlansResponse.plans!;
+          }
+        } catch (e) {
+          debugPrint("My Plans for more-plans billing check: $e");
+        }
       } else {
         Utils.toastMessage(response.message!);
       }

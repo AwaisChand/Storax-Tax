@@ -20,9 +20,7 @@ Future<String> getCountryCode() async {
     }
 
     Position position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-      ),
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
     );
 
     List<Placemark> placemarks = await placemarkFromCoordinates(
@@ -40,18 +38,25 @@ Future<String> getCountryCode() async {
 }
 
 Future<void> startSubscriptionFlow(
-    BuildContext context,
-    String userId,
-    int planId,
-    PricingPlansViewModel provider,
-    ) async {
+  BuildContext context,
+  String userId,
+  int planId,
+  PricingPlansViewModel provider, {
+  bool isYearly = false,
+  String? stripePriceId,
+}) async {
   try {
     debugPrint("🚀 STEP 1: SetupIntent API");
+    final billingPeriod = isYearly ? 'yearly' : 'monthly';
 
     final setupResponse = await provider.createSetupIntentApi({
       "user_id": userId,
       "plan_id": planId,
       "platform": Platform.isIOS ? "ios" : "android",
+      "billing_period": billingPeriod,
+      "is_yearly": isYearly,
+      if (stripePriceId != null && stripePriceId.isNotEmpty)
+        "price_id": stripePriceId,
     });
 
     debugPrint("📦 SetupIntent RESPONSE: $setupResponse");
@@ -65,7 +70,10 @@ Future<void> startSubscriptionFlow(
     final customerId = setupResponse["customer_id"];
     final ephemeralKey = setupResponse["ephemeral_key"];
     final plan = setupResponse["plan"];
-    final priceId = plan?["stripe_price_id"];
+    final priceId =
+        (stripePriceId != null && stripePriceId.isNotEmpty)
+            ? stripePriceId
+            : plan?["stripe_price_id"];
 
     if (clientSecret == null ||
         customerId == null ||
@@ -105,8 +113,7 @@ Future<void> startSubscriptionFlow(
     // ✅ STEP 4: Retrieve SetupIntent
     debugPrint("🚀 STEP 4: Retrieve SetupIntent");
 
-    final setupIntent =
-    await Stripe.instance.retrieveSetupIntent(clientSecret);
+    final setupIntent = await Stripe.instance.retrieveSetupIntent(clientSecret);
 
     final paymentMethodId = setupIntent.paymentMethodId;
 
@@ -123,9 +130,12 @@ Future<void> startSubscriptionFlow(
     final subPayload = {
       "price_id": priceId,
       "payment_method_id": paymentMethodId,
+      "customer_id": customerId,
       "user_id": userId,
       "plan_id": planId,
       "platform": Platform.isIOS ? "ios" : "android",
+      "billing_period": billingPeriod,
+      "is_yearly": isYearly,
     };
 
     debugPrint("📌 SUBSCRIPTION REQUEST PAYLOAD: $subPayload");
@@ -159,45 +169,45 @@ Future<void> startSubscriptionFlow(
     });
 
     debugPrint("✅ FLOW COMPLETED SUCCESSFULLY");
-
   } on StripeException catch (e) {
     debugPrint("❌ STRIPE ERROR: ${e.error.localizedMessage}");
-    Utils.toastMessage(
-        e.error.localizedMessage ?? "Payment cancelled");
-
+    Utils.toastMessage(e.error.localizedMessage ?? "Payment cancelled");
   } catch (e, s) {
     debugPrint("❌ FINAL ERROR: $e\n$s");
     Utils.toastMessage("Something went wrong");
   }
 }
 
-
 Future saveSubscriptionFlow(
-    BuildContext context,
-    int userId,
-    int planId,
-    int? couponId,
-    PricingPlansViewModel provider,
-    ) async {
+  BuildContext context,
+  int userId,
+  int planId,
+  int? couponId,
+  PricingPlansViewModel provider, {
+  bool isYearly = false,
+  String? stripePriceId,
+}) async {
   try {
     debugPrint("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     debugPrint("🚀 START SUBSCRIPTION FLOW");
+    final billingPeriod = isYearly ? 'yearly' : 'monthly';
 
     /// ✅ STEP 1: PREPARE REQUEST BODY
     final requestBody = {
       "user_id": userId,
       "plan_id": planId,
       "platform": Platform.isIOS ? "ios" : "android",
-
-
+      "billing_period": billingPeriod,
+      "is_yearly": isYearly,
+      if (stripePriceId != null && stripePriceId.isNotEmpty)
+        "price_id": stripePriceId,
       if (couponId != null) "coupon_id": couponId,
     };
 
     debugPrint("📤 SETUP INTENT REQUEST: $requestBody");
 
     /// ✅ STEP 2: CALL SETUP INTENT
-    final setupResponse =
-    await provider.createSetupIntentApi(requestBody);
+    final setupResponse = await provider.createSetupIntentApi(requestBody);
 
     debugPrint("📥 SETUP RESPONSE: $setupResponse");
 
@@ -218,17 +228,22 @@ Future saveSubscriptionFlow(
     debugPrint("ephemeralKey: $ephemeralKey");
     debugPrint("planData: $planData");
 
+    final resolvedPriceId =
+        (stripePriceId != null && stripePriceId.isNotEmpty)
+            ? stripePriceId
+            : planData?["stripe_price_id"]?.toString();
+
     if (clientSecret == null ||
         customerId == null ||
         ephemeralKey == null ||
-        planData == null ||
-        planData["stripe_price_id"] == null) {
+        resolvedPriceId == null ||
+        resolvedPriceId.isEmpty) {
       debugPrint("❌ MISSING REQUIRED STRIPE VALUES");
       Utils.toastMessage("Missing Stripe required values");
       return;
     }
 
-    final String priceId = planData["stripe_price_id"];
+    final String priceId = resolvedPriceId;
 
     debugPrint("💲 FINAL PRICE ID: $priceId");
 
@@ -257,8 +272,7 @@ Future saveSubscriptionFlow(
     /// ✅ STEP 6: GET PAYMENT METHOD
     debugPrint("🚀 RETRIEVE SETUP INTENT");
 
-    final setupIntent =
-    await Stripe.instance.retrieveSetupIntent(clientSecret);
+    final setupIntent = await Stripe.instance.retrieveSetupIntent(clientSecret);
 
     final paymentMethodId = setupIntent.paymentMethodId;
 
@@ -273,16 +287,18 @@ Future saveSubscriptionFlow(
     final subPayload = {
       "price_id": priceId,
       "payment_method_id": paymentMethodId,
+      "customer_id": customerId,
       "user_id": userId,
       "plan_id": planId,
       "platform": Platform.isIOS ? "ios" : "android",
+      "billing_period": billingPeriod,
+      "is_yearly": isYearly,
       if (couponId != null) "coupon_id": couponId,
     };
 
     debugPrint("📤 SUBSCRIPTION PAYLOAD: $subPayload");
 
-    final subResponse =
-    await provider.createSubscriptionApi(subPayload);
+    final subResponse = await provider.createSubscriptionApi(subPayload);
 
     debugPrint("📥 SUB RESPONSE: $subResponse");
 
@@ -313,7 +329,6 @@ Future saveSubscriptionFlow(
 
     debugPrint("✅ SUBSCRIPTION SAVED SUCCESSFULLY");
     debugPrint("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-
   } on StripeException catch (e) {
     debugPrint("❌ STRIPE ERROR: ${e.error.localizedMessage}");
     Utils.toastMessage(e.error.localizedMessage ?? "Payment cancelled");
@@ -323,8 +338,6 @@ Future saveSubscriptionFlow(
     Utils.toastMessage("Something went wrong during subscription");
   }
 }
-
-
 
 // Future<void> saveAppleSubscriptionFlow({
 //   required BuildContext context,
@@ -476,13 +489,14 @@ Future<void> saveAppleSubscriptionFlow({
     // 🔥 STEP 2: Get Product Details
     debugPrint("🚀 STEP 2: Fetch Product id=$productId");
 
-    final ProductDetailsResponse response =
-    await iap.queryProductDetails({productId});
+    final ProductDetailsResponse response = await iap.queryProductDetails({
+      productId,
+    });
 
     if (response.notFoundIDs.isNotEmpty) {
       Utils.toastMessage(
         "This subscription isn't available on the App Store yet. "
-            "Please try again later.",
+        "Please try again later.",
       );
       return;
     }
@@ -493,55 +507,81 @@ Future<void> saveAppleSubscriptionFlow({
     // 🔥 STEP 3: Listen to Purchase Updates FIRST (Before triggering buy)
     late StreamSubscription<List<PurchaseDetails>> subscription;
 
+    var didFinish = false;
+
+    bool isVerifySuccess(Map<String, dynamic>? response) {
+      if (response == null) return false;
+      final status = response["status"];
+      if (status == true || status == 1) return true;
+      return status.toString() == "1";
+    }
+
+    Future<void> finishSuccessfulPurchase(PurchaseDetails purchase) async {
+      if (didFinish) return;
+      if (purchase.productID != productId) return;
+
+      final verifyPayload = {
+        "user_id": userId,
+        "plan_id": planId,
+        "product_id": productId,
+        "transaction_id": purchase.purchaseID ?? "",
+        "receipt_data": purchase.verificationData.serverVerificationData,
+        if (couponId != null) "coupon_id": couponId,
+      };
+
+      final verifyResponse = await provider.appleVerifyPurchaseApi(
+        verifyPayload,
+      );
+
+      if (!isVerifySuccess(verifyResponse)) {
+        Utils.toastMessage("Verification failed");
+        return;
+      }
+
+      didFinish = true;
+      Utils.toastMessage("Subscription Activated");
+
+      if (purchase.pendingCompletePurchase) {
+        await iap.completePurchase(purchase);
+      }
+
+      await subscription.cancel();
+      if (context.mounted) {
+        await provider.navigateAfterPlanPayment(context);
+      }
+    }
+
     subscription = iap.purchaseStream.listen(
-          (List<PurchaseDetails> purchases) async {
+      (List<PurchaseDetails> purchases) async {
         for (final purchase in purchases) {
           debugPrint("📦 Purchase Status: ${purchase.status}");
 
           if (purchase.status == PurchaseStatus.purchased ||
               purchase.status == PurchaseStatus.restored) {
-
-            final receiptData =
-                purchase.verificationData.serverVerificationData;
-            final transactionId = purchase.purchaseID ?? "";
-
-            // 🔥 STEP 4: VERIFY WITH BACKEND
-            final verifyPayload = {
-              "user_id": userId,
-              "plan_id": planId,
-              "product_id": productId,
-              "transaction_id": transactionId,
-              "receipt_data": receiptData,
-              if (couponId != null) "coupon_id": couponId,
-            };
-
-            final verifyResponse =
-            await provider.appleVerifyPurchaseApi(verifyPayload);
-
-            if (verifyResponse != null &&
-                verifyResponse["status"] == true) {
-
-              Utils.toastMessage("Subscription Activated");
-
-              if (purchase.pendingCompletePurchase) {
-                await iap.completePurchase(purchase);
-              }
-
-              await subscription.cancel();
-              return;
-            } else {
-              Utils.toastMessage("Verification failed");
-            }
+            await finishSuccessfulPurchase(purchase);
+            continue;
           }
 
-          if (purchase.status == PurchaseStatus.error) {
+          if (purchase.status == PurchaseStatus.error ||
+              purchase.status == PurchaseStatus.canceled) {
             debugPrint("❌ Purchase Error: ${purchase.error}");
-            Utils.toastMessage("Purchase failed");
-            await subscription.cancel();
-          }
+            final message = (purchase.error?.message ?? "").toLowerCase();
+            final alreadySubscribed =
+                message.contains("subscribed") ||
+                message.contains("already");
 
-          if (purchase.pendingCompletePurchase) {
-            await iap.completePurchase(purchase);
+            if (purchase.pendingCompletePurchase) {
+              await iap.completePurchase(purchase);
+            }
+
+            if (alreadySubscribed ||
+                purchase.status == PurchaseStatus.canceled) {
+              if (!didFinish) {
+                await iap.restorePurchases();
+              }
+            } else {
+              Utils.toastMessage("Purchase failed");
+            }
           }
         }
       },
@@ -554,17 +594,14 @@ Future<void> saveAppleSubscriptionFlow({
     // 🔥 STEP 5: Start Purchase AFTER stream is active
     debugPrint("🚀 STEP 5: Start Purchase");
 
-    final PurchaseParam purchaseParam =
-    PurchaseParam(productDetails: productDetails);
+    final PurchaseParam purchaseParam = PurchaseParam(
+      productDetails: productDetails,
+    );
 
     await iap.buyNonConsumable(purchaseParam: purchaseParam);
-
   } catch (e, s) {
     debugPrint("❌ FINAL ERROR: $e");
     debugPrint("$s");
     Utils.toastMessage("Something went wrong");
   }
 }
-
-
-

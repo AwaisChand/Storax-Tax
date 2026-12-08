@@ -326,6 +326,11 @@ class _MorePlanSummaryScreenState extends State<MorePlanSummaryScreen> {
                                           plan.id!,
                                           widget.couponId,
                                           provider,
+                                          isYearly: widget.isYearly,
+                                          stripePriceId: plan.stripePriceIdFor(
+                                            isYearly: widget.isYearly,
+                                            country: await getCountryCode(),
+                                          ),
                                         );
                                       }
                                     } catch (e, s) {

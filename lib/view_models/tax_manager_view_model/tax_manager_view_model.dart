@@ -458,12 +458,19 @@ class TaxManagerViewModel extends ChangeNotifier {
       final response = await taxManagerRepository.createPersonalInfoRepo(data);
 
       if (response["status"].toString() == "1") {
-        Utils.toastMessage(response["success"]);
+        Utils.toastMessage(
+          (response["success"] ?? response["message"] ?? "Saved").toString(),
+        );
 
         // 👇 return success to previous screen
         Navigator.pop(context, true);
       } else {
-        Utils.toastMessage(response["success"]);
+        Utils.toastMessage(
+          (response["success"] ??
+                  response["message"] ??
+                  "Something went wrong")
+              .toString(),
+        );
       }
 
       if (kDebugMode) {

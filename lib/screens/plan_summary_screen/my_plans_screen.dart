@@ -207,7 +207,7 @@ class _MyPlansScreenState extends State<MyPlansScreen> {
                                                     ),
                                                     const SizedBox(height: 5),
                                                     Text(
-                                                      "\$${(myPlan.price != null && myPlan.price.toString().isNotEmpty) ? myPlan.price : '0.00'}",
+                                                      "\$${myPlan.displayPrice.toStringAsFixed(2)} ${myPlan.isYearly ? '/year' : '/month'}",
                                                       style:
                                                           GoogleFonts.poppins(
                                                             fontWeight:

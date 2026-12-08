@@ -264,11 +264,23 @@ void showForwardTripReportDialog(BuildContext context, String tabMode) {
                 Utils.toastMessage("All fields are required.");
                 return;
               } else {
-                Map data = {
+                final Map<String, dynamic> data = {
                   "filter": tabMode,
                   "email": email,
                   "password": password,
                 };
+                if (tabMode.toLowerCase() == 'custom') {
+                  if (provider.fromDate != null) {
+                    data["from_date"] = DateFormat(
+                      'yyyy-MM-dd',
+                    ).format(provider.fromDate!);
+                  }
+                  if (provider.toDate != null) {
+                    data["to_date"] = DateFormat(
+                      'yyyy-MM-dd',
+                    ).format(provider.toDate!);
+                  }
+                }
                 provider.reportTripForwardApi(context, data, locale);
                 debugPrint("Forward Trip Data: $data");
                 Navigator.pop(context);

@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:storatax/models/get_user_profile/get_user_profile.dart';
 
 import '../../models/login_model/login_model.dart';
+import '../../data/network/network_api_service.dart';
 import '../../repository/auth_repository/auth_repository.dart';
 import '../../screens/bottom_nav_bar/bottom_nav_bar.dart';
 import '../../screens/plan_summary_screen/plan_summary_screen.dart';
@@ -617,8 +618,15 @@ class AuthViewModel extends ChangeNotifier {
         // ✅ Success case
         Utils.toastMessage(response["success"]);
         final prefs = await SharedPreferences.getInstance();
+        final login = LoginModel.fromJson(response);
+        if (login.accessToken.isNotEmpty) {
+          await NetworkApiService().setToken(login.accessToken);
+          await prefs.setString("token", login.accessToken);
+        }
+        if (login.user.id != 0) {
+          await saveUserData(login.user);
+        }
         await prefs.setBool("isLoggedIn", false);
-        await prefs.remove("user");
         final userId = response["user"]["id"].toString();
         if (onSuccess != null) {
           onSuccess(userId);
