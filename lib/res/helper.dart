@@ -474,6 +474,7 @@ Future<void> saveAppleSubscriptionFlow({
   required String productId,
   int? couponId,
   required PricingPlansViewModel provider,
+  bool isYearly = false,
 }) async {
   final InAppPurchase iap = InAppPurchase.instance;
 
@@ -530,6 +531,7 @@ Future<void> saveAppleSubscriptionFlow({
         "len=${receiptToSend.length} prefix=${receiptToSend.substring(0, receiptToSend.length > 20 ? 20 : receiptToSend.length)}",
       );
 
+      final billingPeriod = isYearly ? "yearly" : "monthly";
       final verifyPayload = {
         "user_id": userId,
         "plan_id": planId,
@@ -539,13 +541,16 @@ Future<void> saveAppleSubscriptionFlow({
         "receipt_data": receiptToSend,
         "platform": "ios",
         "source": purchase.verificationData.source,
+        "billing_period": billingPeriod,
+        "is_yearly": isYearly,
         if (couponId != null) "coupon_id": couponId,
       };
 
       debugPrint(
         "📤 IAP VERIFY PAYLOAD keys=${verifyPayload.keys.toList()} "
         "user_id=$userId plan_id=$planId product_id=$productId "
-        "transaction_id=${purchase.purchaseID}",
+        "transaction_id=${purchase.purchaseID} "
+        "billing_period=$billingPeriod is_yearly=$isYearly",
       );
 
       Map<String, dynamic>? verifyResponse;

@@ -314,6 +314,7 @@ class _MorePlanSummaryScreenState extends State<MorePlanSummaryScreen> {
                                                       'Apple product id not found',
                                           couponId: widget.couponId,
                                           provider: provider,
+                                          isYearly: widget.isYearly,
                                         );
                                       } else {
                                         debugPrint(

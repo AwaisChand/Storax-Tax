@@ -227,6 +227,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
                                           planId: plan.id!,
                                           productId: productId,
                                           provider: provider,
+                                          isYearly: Utils.isYearly,
                                         );
                                       } else {
                                         debugPrint(
