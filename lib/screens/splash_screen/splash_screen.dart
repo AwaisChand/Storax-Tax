@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:new_version_plus/model/version_status.dart';
 import 'package:new_version_plus/new_version_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:storatax/res/app_assets.dart';
+import 'package:storatax/utils/app_colors.dart';
 import 'package:storatax/utils/utils.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,6 +19,10 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  /// Debug only: set true to preview the force-update screen without Play Store.
+  /// Keep false when you are not designing that UI.
+  static const bool _previewForceUpdateInDebug = false;
+
   VersionStatus? _versionStatus;
   bool _forceUpdate = false;
 
@@ -30,13 +36,30 @@ class _SplashScreenState extends State<SplashScreen> {
 
   /// VERSION CHECK
   Future<void> _checkVersion() async {
+    // Debug installs hang for minutes on Play Store lookup (no timeout).
+    if (kDebugMode) {
+      if (_previewForceUpdateInDebug) {
+        debugPrint("Previewing force-update UI in debug");
+        if (!mounted) return;
+        setState(() {
+          _forceUpdate = true;
+        });
+        return;
+      }
+      debugPrint("Skipping store version check in debug");
+      _goNext();
+      return;
+    }
+
     final newVersion = NewVersionPlus(
       androidId: "com.storatax.app",
       iOSId: "6760159336",
     );
 
     try {
-      final status = await newVersion.getVersionStatus();
+      final status = await newVersion.getVersionStatus().timeout(
+        const Duration(seconds: 8),
+      );
 
       debugPrint("Store Version: ${status?.storeVersion}");
       debugPrint("Local Version: ${status?.localVersion}");
@@ -178,7 +201,7 @@ class _SplashScreenState extends State<SplashScreen> {
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).primaryColor,
+                      backgroundColor: AppColors.goldenOrangeColor,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),

@@ -17,6 +17,7 @@ import '../../../../../../res/components/app_drawer.dart';
 import '../../../../../../res/components/app_localization.dart';
 import '../../../../../../utils/utils.dart';
 import '../../../../../../view_models/gasoline_view_model/gasoline_view_model.dart';
+import '../../gasoline_distance.dart';
 import '../places_search_screen/places_search_screen.dart';
 
 class ManuelTrackingScreen extends StatefulWidget {
@@ -354,7 +355,10 @@ class _ManuelTrackingScreenState extends State<ManuelTrackingScreen> {
         "to_location": toPoint["name"] ?? "",
         "to_lat": toPoint["lat"],
         "to_lng": toPoint["lng"],
-        "total_distance_km": segmentDistance,
+        "total_distance_km": GasolineDistance.toApiDistance(
+          segmentDistance,
+          context,
+        ),
         "estimated_duration_min": segmentDuration,
         "route_polyline": routePolyline,
         "start_time": deviceTime,
@@ -607,7 +611,7 @@ class _ManuelTrackingScreenState extends State<ManuelTrackingScreen> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8.0),
                         child: Text(
-                          "$totalDurationMin min (${totalDistanceKm.toStringAsFixed(1)} km)",
+                          "$totalDurationMin min (${GasolineDistance.formatFromKm(totalDistanceKm, context)})",
                           style: GoogleFonts.poppins(
                             fontWeight: FontWeight.w600,
                             color: Colors.blueGrey,

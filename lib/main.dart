@@ -11,14 +11,17 @@ import 'package:storatax/utils/routes/routes.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  debugPrint("main: starting");
 
-  // 1️⃣ Load environment variables first
-  await dotenv.load(fileName: ".env");
+  try {
+    await dotenv.load(fileName: ".env").timeout(const Duration(seconds: 5));
+    Stripe.publishableKey = dotenv.env['STRIPE_PUBLISHABLE_KEY'] ?? '';
+    debugPrint("main: dotenv loaded");
+  } catch (e) {
+    debugPrint("main: dotenv skipped: $e");
+    Stripe.publishableKey = '';
+  }
 
-  // 2️⃣ Now set Stripe key from env
-  Stripe.publishableKey = dotenv.env['STRIPE_PUBLISHABLE_KEY'] ?? '';
-
-  // 3️⃣ Configure status bar
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -26,19 +29,22 @@ void main() async {
     ),
   );
 
-  // 4️⃣ Initialize SharedPreferences
-  SharedPreferences prefs = await SharedPreferences.getInstance();
-  String? saved = prefs.getString('saved_locale');
-
-  Locale locale;
-  if (saved != null && saved.contains('_')) {
-    final parts = saved.split('_');
-    locale = Locale(parts[0], parts[1]);
-  } else {
-    locale = const Locale('en', 'US');
+  Locale locale = const Locale('en', 'US');
+  try {
+    final prefs = await SharedPreferences.getInstance().timeout(
+      const Duration(seconds: 5),
+    );
+    final saved = prefs.getString('saved_locale');
+    if (saved != null && saved.contains('_')) {
+      final parts = saved.split('_');
+      locale = Locale(parts[0], parts[1]);
+    }
+    debugPrint("main: prefs loaded");
+  } catch (e) {
+    debugPrint("main: prefs skipped: $e");
   }
 
-  // 5️⃣ Run app
+  debugPrint("main: runApp");
   runApp(MyApp(initialLocale: locale));
 }
 

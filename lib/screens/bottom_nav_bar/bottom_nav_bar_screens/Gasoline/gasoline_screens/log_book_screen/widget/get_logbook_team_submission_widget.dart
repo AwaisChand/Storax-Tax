@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../../../../view_models/trip_view_model/trip_view_model.dart';
+import '../../../gasoline_distance.dart';
 
-Widget buildTeamSubmissionsTable(TripViewModel vm, String selectedYear) {
+Widget buildTeamSubmissionsTable(
+  TripViewModel vm,
+  String selectedYear,
+  BuildContext context,
+) {
   final reportData = vm.logBookReportModel?.data;
   final submissions = reportData?.submissions ?? [];
 
@@ -48,11 +53,19 @@ Widget buildTeamSubmissionsTable(TripViewModel vm, String selectedYear) {
               fontWeight: FontWeight.w400,
               color: const Color(0xFF475569),
             ),
-            columns: const [
-              DataColumn(label: Text('Status')),
-              DataColumn(label: Text('KM start')),
-              DataColumn(label: Text('KM end')),
-              DataColumn(label: Text('Submitted')),
+            columns: [
+              const DataColumn(label: Text('Status')),
+              DataColumn(
+                label: Text(
+                  GasolineDistance.replaceKmWord('KM start', context),
+                ),
+              ),
+              DataColumn(
+                label: Text(
+                  GasolineDistance.replaceKmWord('KM end', context),
+                ),
+              ),
+              const DataColumn(label: Text('Submitted')),
             ],
             rows: submissions.map((item) {
               return DataRow(

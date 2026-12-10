@@ -9,6 +9,7 @@ import 'package:storatax/utils/app_colors.dart';
 import '../../../../../../res/app_assets.dart';
 import '../../../../../../utils/utils.dart';
 import '../../../../../res/components/app_localization.dart';
+import '../gasoline_distance.dart';
 
 class ViewRouteScreen extends StatefulWidget {
   const ViewRouteScreen({super.key, required this.tripsReport});
@@ -165,11 +166,12 @@ class _ViewRouteScreenState extends State<ViewRouteScreen> {
   @override
   Widget build(BuildContext context) {
     final report = widget.tripsReport;
-    final double? distanceNum = double.tryParse(report.totalDistanceKm ?? '');
-    final String displayDistance =
-    distanceNum != null
-        ? "${distanceNum.abs().toStringAsFixed(2)} KM"
-        : "0.00 KM";
+    final String displayDistance = GasolineDistance.formatStored(
+      report.totalDistanceKm,
+      context,
+      fractionDigits: 2,
+      uppercase: true,
+    );
 
     final String displayDuration = _getPositiveDuration(report.travelTimeFormatted);
 

@@ -8,6 +8,7 @@ import 'package:storatax/view_models/trip_view_model/trip_view_model.dart';
 import '../../../../../../res/app_assets.dart';
 import '../../../../../../res/components/app_localization.dart';
 import '../../../../../../utils/utils.dart';
+import '../../gasoline_distance.dart';
 
 class LogBookReportScreen extends StatefulWidget {
   const LogBookReportScreen({super.key});
@@ -180,14 +181,29 @@ class _LogBookReportScreenState extends State<LogBookReportScreen> {
                   color: const Color(0xFF475569),
                 ),
                 border: TableBorder.all(color: Colors.grey.shade300, width: 1),
-                columns: const [
-                  DataColumn(label: Text('Team member')),
-                  DataColumn(label: Text('Year')),
-                  DataColumn(label: Text('KM start')),
-                  DataColumn(label: Text('KM end')),
-                  DataColumn(label: Text('Total KM driven')),
-                  DataColumn(label: Text('Submitted')),
-                  DataColumn(label: Text('Actions')),
+                columns: [
+                  const DataColumn(label: Text('Team member')),
+                  const DataColumn(label: Text('Year')),
+                  DataColumn(
+                    label: Text(
+                      GasolineDistance.replaceKmWord('KM start', context),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      GasolineDistance.replaceKmWord('KM end', context),
+                    ),
+                  ),
+                  DataColumn(
+                    label: Text(
+                      GasolineDistance.replaceKmWord(
+                        'Total KM driven',
+                        context,
+                      ),
+                    ),
+                  ),
+                  const DataColumn(label: Text('Submitted')),
+                  const DataColumn(label: Text('Actions')),
                 ],
                 rows:
                     vm.pending.map((submission) {
@@ -515,22 +531,26 @@ class _LogBookReportScreenState extends State<LogBookReportScreen> {
                       if (isClientRole) ...[_buildPendingSubmissionsTable(vm)],
 
                       _buildKmField(
-                        label:
-                            AppLocalizations.of(
-                              context,
-                            )!.translate("kmBegText") ??
-                            '',
+                        label: GasolineDistance.replaceKmWord(
+                          AppLocalizations.of(
+                                context,
+                              )!.translate("kmBegText") ??
+                              '',
+                          context,
+                        ),
                         controller: _startKmController,
                       ),
 
                       const SizedBox(height: 16),
 
                       _buildKmField(
-                        label:
-                            AppLocalizations.of(
-                              context,
-                            )!.translate("kmBEndText") ??
-                            '',
+                        label: GasolineDistance.replaceKmWord(
+                          AppLocalizations.of(
+                                context,
+                              )!.translate("kmBEndText") ??
+                              '',
+                          context,
+                        ),
                         controller: _endKmController,
                       ),
                       const SizedBox(height: 10),
@@ -625,7 +645,7 @@ class _LogBookReportScreenState extends State<LogBookReportScreen> {
                       else ...[
                         // Render Team Submissions Table for team members
                         if (isTeamRole) ...[
-                          buildTeamSubmissionsTable(vm, selectedYear),
+                          buildTeamSubmissionsTable(vm, selectedYear, context),
                           const SizedBox(height: 24),
                         ],
 
@@ -660,31 +680,43 @@ class _LogBookReportScreenState extends State<LogBookReportScreen> {
                               },
                               children: [
                                 _buildTableRow(
-                                  AppLocalizations.of(
-                                        context,
-                                      )!.translate("kmBegText") ??
-                                      '',
+                                  GasolineDistance.replaceKmWord(
+                                    AppLocalizations.of(
+                                          context,
+                                        )!.translate("kmBegText") ??
+                                        '',
+                                    context,
+                                  ),
                                   "${vm.logBookReportModel?.data?.report?.kmStart ?? '0.00'}",
                                 ),
                                 _buildTableRow(
-                                  AppLocalizations.of(
-                                        context,
-                                      )!.translate("kmBEndText") ??
-                                      '',
+                                  GasolineDistance.replaceKmWord(
+                                    AppLocalizations.of(
+                                          context,
+                                        )!.translate("kmBEndText") ??
+                                        '',
+                                    context,
+                                  ),
                                   "${vm.logBookReportModel?.data?.report?.kmEnd ?? '0.00'}",
                                 ),
                                 _buildTableRow(
-                                  AppLocalizations.of(
-                                        context,
-                                      )!.translate("totalKmDrivenText") ??
-                                      '',
+                                  GasolineDistance.replaceKmWord(
+                                    AppLocalizations.of(
+                                          context,
+                                        )!.translate("totalKmDrivenText") ??
+                                        '',
+                                    context,
+                                  ),
                                   "${vm.logBookReportModel?.data?.report?.totalKmDriven ?? '0.00'}",
                                 ),
                                 _buildTableRow(
-                                  AppLocalizations.of(
-                                        context,
-                                      )!.translate("totalKmBusinessText") ??
-                                      '',
+                                  GasolineDistance.replaceKmWord(
+                                    AppLocalizations.of(
+                                          context,
+                                        )!.translate("totalKmBusinessText") ??
+                                        '',
+                                    context,
+                                  ),
                                   "${vm.logBookReportModel?.data?.report?.totalKmBusiness ?? '0.00'}",
                                   isLast: true,
                                 ),

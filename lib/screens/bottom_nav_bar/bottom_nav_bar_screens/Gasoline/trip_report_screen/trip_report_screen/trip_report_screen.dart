@@ -9,6 +9,7 @@ import '../../../../../../../../../res/app_assets.dart';
 import '../../../../../../../../../utils/utils.dart';
 import '../../../../../../models/trip_report_model/trip_report_model.dart';
 import '../../../../../../res/components/app_localization.dart';
+import '../../gasoline_distance.dart';
 import '../widgets/all_time_widget.dart';
 import '../widgets/custom_trip_filter_widget.dart';
 
@@ -270,17 +271,17 @@ class _TripReportScreenState extends State<TripReportScreen> {
                                         iconColor: Colors.orange,
                                       ),
                                       buildMetricCard(
-                                        title:
-                                            AppLocalizations.of(
-                                              context,
-                                            )!.translate("kmTraveledText") ??
-                                            '',
-                                        value:
-                                            stats?.totalKm != null
-                                                ? double.parse(
-                                                  stats!.totalKm.toString(),
-                                                ).abs().toStringAsFixed(2)
-                                                : "0.00",
+                                        title: GasolineDistance.replaceKmWord(
+                                          AppLocalizations.of(
+                                                context,
+                                              )!.translate("kmTraveledText") ??
+                                              '',
+                                          context,
+                                        ),
+                                        value: GasolineDistance.formatNumberFromKm(
+                                          stats?.totalKm,
+                                          context,
+                                        ),
                                         leftBorderColor: Colors.green,
                                         valueColor: Colors.green,
                                         iconColor: Colors.greenAccent,
@@ -300,18 +301,17 @@ class _TripReportScreenState extends State<TripReportScreen> {
                                         iconColor: Colors.orange,
                                       ),
                                       buildMetricCard(
-                                        title:
-                                            AppLocalizations.of(
-                                              context,
-                                            )!.translate("avgText") ??
-                                            '',
-                                        value:
-                                            stats?.avgKmPerTrip != null
-                                                ? double.parse(
-                                                  stats!.avgKmPerTrip
-                                                      .toString(),
-                                                ).abs().toStringAsFixed(2)
-                                                : "0.00",
+                                        title: GasolineDistance.replaceKmWord(
+                                          AppLocalizations.of(
+                                                context,
+                                              )!.translate("avgText") ??
+                                              '',
+                                          context,
+                                        ),
+                                        value: GasolineDistance.formatNumberFromKm(
+                                          stats?.avgKmPerTrip,
+                                          context,
+                                        ),
                                         leftBorderColor: Colors.blue,
                                         valueColor: Colors.black,
                                         iconColor: Colors.orange,
@@ -389,11 +389,13 @@ class _TripReportScreenState extends State<TripReportScreen> {
                                               const SizedBox(width: 16),
                                               buildLegendItem(
                                                 color: const Color(0xFFF5B025),
-                                                label:
-                                                    AppLocalizations.of(
-                                                      context,
-                                                    )!.translate("kmText") ??
-                                                    '',
+                                                label: GasolineDistance.replaceKmWord(
+                                                  AppLocalizations.of(
+                                                        context,
+                                                      )!.translate("kmText") ??
+                                                      '',
+                                                  context,
+                                                ),
                                               ),
                                             ],
                                           ),
@@ -522,7 +524,10 @@ class _TripReportScreenState extends State<TripReportScreen> {
       AppLocalizations.of(context)!.translate("tyText") ?? '',
       AppLocalizations.of(context)!.translate("pText") ?? '',
       AppLocalizations.of(context)!.translate("startedText") ?? '',
-      AppLocalizations.of(context)!.translate("distanceText") ?? '',
+      GasolineDistance.replaceKmWord(
+        AppLocalizations.of(context)!.translate("distanceText") ?? '',
+        context,
+      ),
       AppLocalizations.of(context)!.translate("dText") ?? '',
       'ACTION',
     ];
@@ -546,10 +551,10 @@ class _TripReportScreenState extends State<TripReportScreen> {
       final bool isManual = mode == 'manual';
 
       // Safety calculation rounding numeric text elements safely
-      final String displayDistance =
-          data.totalDistanceKm != null
-              ? double.parse(data.totalDistanceKm.toString()).toStringAsFixed(2)
-              : "0.00";
+      final String displayDistance = GasolineDistance.formatNumberFromKm(
+        data.totalDistanceKm,
+        context,
+      );
 
       return DataRow(
         cells: [

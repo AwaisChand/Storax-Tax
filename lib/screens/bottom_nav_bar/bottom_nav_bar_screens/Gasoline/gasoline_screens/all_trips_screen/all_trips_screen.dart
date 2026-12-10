@@ -7,6 +7,7 @@ import 'package:storatax/view_models/trip_view_model/trip_view_model.dart';
 import '../../../../../../res/app_assets.dart';
 import '../../../../../../res/components/app_localization.dart';
 import '../../../../../../utils/utils.dart';
+import '../../gasoline_distance.dart';
 
 class AllTripsScreen extends StatefulWidget {
   const AllTripsScreen({super.key});
@@ -353,7 +354,10 @@ class _AllTripsScreenState extends State<AllTripsScreen> {
                                     Expanded(
                                       flex: 2,
                                       child: Text(
-                                        item.totalDistance ?? '',
+                                        GasolineDistance.formatMixedDistance(
+                                          item.totalDistance,
+                                          context,
+                                        ),
                                         textAlign: TextAlign.center,
                                         style: GoogleFonts.poppins(
                                           fontSize: 12,

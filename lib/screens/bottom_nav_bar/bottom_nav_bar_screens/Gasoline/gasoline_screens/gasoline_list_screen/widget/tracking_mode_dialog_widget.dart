@@ -6,6 +6,7 @@ import 'package:storatax/view_models/gasoline_view_model/gasoline_view_model.dar
 import '../../../../../../../res/components/app_localization.dart';
 import '../../../../../../../utils/app_colors.dart';
 import '../../../../../../../utils/utils.dart';
+import '../../../gasoline_distance.dart';
 
 Future<String?> showTrackingModeDialogWidget(BuildContext context) async {
   return await showDialog<String>(
@@ -308,7 +309,12 @@ void showActiveTrackingDialog(BuildContext context) {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              "${trackingData?.currentDistance}",
+                              GasolineDistance.formatFromKm(
+                                GasolineDistance.storedValue(
+                                  trackingData?.currentDistance,
+                                ),
+                                context,
+                              ),
                               style: GoogleFonts.poppins(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,

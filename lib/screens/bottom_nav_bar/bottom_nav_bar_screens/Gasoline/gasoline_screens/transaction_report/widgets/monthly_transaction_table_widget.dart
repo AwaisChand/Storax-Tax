@@ -144,9 +144,6 @@ class MerchantTransactionTable extends StatelessWidget {
           ),
         ),
       ),
-      DataColumn(
-        label: SizedBox(width: 50, child: Text("Actions", style: headerStyle)),
-      ),
     ];
   }
 
@@ -183,12 +180,6 @@ class MerchantTransactionTable extends StatelessWidget {
             ),
           ),
         ),
-        DataCell(
-          IconButton(
-            icon: const Icon(Icons.remove_red_eye, size: 18),
-            onPressed: () {},
-          ),
-        ),
       ],
     );
   }
@@ -218,7 +209,6 @@ class MerchantTransactionTable extends StatelessWidget {
         DataCell(
           Text("\$${totalAmount.toStringAsFixed(2)}", style: totalStyle),
         ),
-        const DataCell(Text("")),
         const DataCell(Text("")),
       ],
     );

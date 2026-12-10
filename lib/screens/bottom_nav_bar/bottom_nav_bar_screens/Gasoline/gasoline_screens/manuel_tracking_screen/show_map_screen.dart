@@ -11,6 +11,7 @@ import '../../../../../../utils/utils.dart';
 import '../../../../../../view_models/auth_view_model/auth_view_model.dart';
 import '../../../../../../view_models/gasoline_view_model/gasoline_view_model.dart';
 import '../../../../bottom_nav_bar.dart';
+import '../../gasoline_distance.dart';
 
 class showMapScreen extends StatefulWidget {
   final List<int> tripIds;
@@ -224,7 +225,10 @@ class _showMapScreenState extends State<showMapScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            "${totalDistanceKm.toStringAsFixed(1)} km",
+                            GasolineDistance.formatStored(
+                              totalDistanceKm,
+                              context,
+                            ),
                             style: GoogleFonts.poppins(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
