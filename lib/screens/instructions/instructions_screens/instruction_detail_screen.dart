@@ -5,6 +5,7 @@ import 'package:storatax/models/instructions_model/instructions_model.dart';
 import 'package:storatax/res/components/app_drawer.dart';
 import 'package:storatax/utils/app_colors.dart';
 import 'package:storatax/view_models/instructions_view_model/instructions_view_model.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../res/app_assets.dart';
 import '../../../utils/utils.dart';
@@ -64,6 +65,8 @@ class _InstructionDetailScreenState extends State<InstructionDetailScreen> {
             instruction == null ? '' : instruction.localizedFooter(locale);
         final steps = instruction?.localizedSteps(locale) ?? [];
         final sections = instruction?.localizedSections(locale) ?? [];
+        final isExternal = instruction?.isExternalLink == true;
+        final externalUrl = (instruction?.url ?? '').trim();
 
         return Scaffold(
           key: _scaffoldKey,
@@ -121,7 +124,53 @@ class _InstructionDetailScreenState extends State<InstructionDetailScreen> {
                                     ),
                                   ),
                                 ),
-                              if (steps.isNotEmpty)
+                              if (isExternal && externalUrl.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    20,
+                                    16,
+                                    12,
+                                  ),
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    height: 48,
+                                    child: ElevatedButton.icon(
+                                      onPressed: () async {
+                                        final uri = Uri.parse(externalUrl);
+                                        if (await canLaunchUrl(uri)) {
+                                          await launchUrl(
+                                            uri,
+                                            mode: LaunchMode.externalApplication,
+                                          );
+                                        }
+                                      },
+                                      icon: const Icon(
+                                        Icons.play_circle_fill,
+                                        color: Colors.white,
+                                      ),
+                                      label: Text(
+                                        locale == 'fr'
+                                            ? 'Ouvrir les instructions vidéo'
+                                            : 'Watch video instructions',
+                                        style: GoogleFonts.poppins(
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor:
+                                            AppColors.goldenOrangeColor,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              if (!isExternal && steps.isNotEmpty)
                                 ...steps.map((step) {
                                   final highlight = _isHighlightStep(step);
                                   return Container(
@@ -172,8 +221,8 @@ class _InstructionDetailScreenState extends State<InstructionDetailScreen> {
                                       ],
                                     ),
                                   );
-                                })
-                              else
+                                }),
+                              if (!isExternal && steps.isEmpty)
                                 ...sections.map((section) {
                                   final sectionSteps = section.steps ?? [];
                                   return Column(

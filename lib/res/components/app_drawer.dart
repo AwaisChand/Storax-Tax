@@ -9,9 +9,13 @@ import 'package:storatax/view_models/auth_view_model/auth_view_model.dart';
 import 'package:storatax/view_models/instructions_view_model/instructions_view_model.dart';
 import 'package:storatax/view_models/pricing_plans_view_model/pricing_plans_view_model.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../main.dart';
 import 'app_localization.dart';
+
+const _videoInstructionsUrl =
+    'https://youtube.com/playlist?list=PLM8R-06eEKis&si=ji-8kI5aqDf5YxzX';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -225,6 +229,11 @@ class _InstructionNavItem {
 
 const _fallbackInstructionMenu = [
   _InstructionNavItem(
+    slug: 'video-instructions',
+    en: 'Video Instructions',
+    fr: 'Instructions vidéo',
+  ),
+  _InstructionNavItem(
     slug: 'gas-receipts',
     en: 'Gas Receipts Manager',
     fr: "Gestionnaire de reçus d'essence",
@@ -291,8 +300,26 @@ class _InstructionsExpansionTileState
     });
   }
 
-  void _openInstruction(String slug) {
+  Future<void> _openInstruction(String slug) async {
+    final vm = context.read<InstructionsViewModel>();
+    final item = vm.bySlug(slug);
+    final isVideo =
+        item?.isExternalLink == true || slug == 'video-instructions';
+    final url = (item?.url ?? '').trim().isNotEmpty
+        ? item!.url!
+        : _videoInstructionsUrl;
+
     Scaffold.of(context).closeDrawer();
+
+    if (isVideo) {
+      final uri = Uri.parse(url);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+      return;
+    }
+
+    if (!mounted) return;
     context.pushNamed('instruction-detail', pathParameters: {'slug': slug});
   }
 

@@ -40,6 +40,9 @@ class InstructionData {
   TitleModel? navLabel;
   TitleModel? subtitle;
   TitleModel? footer;
+  String? url;
+  String? distanceUnit;
+  String? distanceUnitLabel;
   StepsModel? steps;
   SectionsModel? sections;
 
@@ -53,6 +56,9 @@ class InstructionData {
     this.navLabel,
     this.subtitle,
     this.footer,
+    this.url,
+    this.distanceUnit,
+    this.distanceUnitLabel,
     this.steps,
     this.sections,
   });
@@ -76,6 +82,9 @@ class InstructionData {
         json['subtitle'] != null ? TitleModel.fromJson(json['subtitle']) : null;
     footer =
         json['footer'] != null ? TitleModel.fromJson(json['footer']) : null;
+    url = json['url'];
+    distanceUnit = json['distance_unit'];
+    distanceUnitLabel = json['distance_unit_label'];
     if (json['steps'] is Map<String, dynamic>) {
       steps = StepsModel.fromJson(json['steps']);
     }
@@ -94,6 +103,9 @@ class InstructionData {
     if (navLabel != null) json['nav_label'] = navLabel!.toJson();
     if (subtitle != null) json['subtitle'] = subtitle!.toJson();
     if (footer != null) json['footer'] = footer!.toJson();
+    json['url'] = url;
+    json['distance_unit'] = distanceUnit;
+    json['distance_unit_label'] = distanceUnitLabel;
     if (steps != null) json['steps'] = steps!.toJson();
     if (sections != null) json['sections'] = sections!.toJson();
     return json;
@@ -122,6 +134,10 @@ class InstructionData {
       locale == 'fr'
           ? (sections?.fr ?? sections?.en ?? [])
           : (sections?.en ?? []);
+
+  bool get isExternalLink =>
+      (type ?? '').toLowerCase() == 'external_link' ||
+      slug == 'video-instructions';
 }
 
 class LegacyPdfUrl {
